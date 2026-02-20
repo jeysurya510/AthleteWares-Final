@@ -2,6 +2,7 @@ const Order = require('../../models/Order');
 const OrderStatusHistory = require('../../models/OrderStatusHistory');
 const User = require('../../models/User');
 
+
 // @desc    Get all orders (admin)
 // @route   GET /api/admin/orders
 // @access  Private/Admin
@@ -181,6 +182,13 @@ exports.updateOrderStatus = async (req, res, next) => {
     }
 
     await order.save();
+    // 🔔 Emit status update
+    const io = req.app.get("io");
+
+    io.emit("orderStatusUpdated", {
+      _id: order._id,
+      status: order.status
+    });
 
     // Create status history
     await OrderStatusHistory.create({
@@ -234,6 +242,12 @@ exports.updatePaymentStatus = async (req, res, next) => {
     }
 
     await order.save();
+      const io = req.app.get("io");
+
+      io.emit("paymentUpdated", {
+        _id: order._id,
+        paymentStatus: order.paymentStatus
+      });
 
     // Create status history
     await OrderStatusHistory.create({

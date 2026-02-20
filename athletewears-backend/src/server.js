@@ -1,31 +1,49 @@
-const app = require('./app');
-const connectDatabase = require('./config/database');
-const { PORT } = require('./config/constants');
+const app = require("./app");
+const http = require("http");
+const { Server } = require("socket.io");
+const connectDatabase = require("./config/database");
+const { PORT } = require("./config/constants");
 
-// Connect to database
+// Connect DB
 connectDatabase();
 
-// Start server
-const server = app.listen(PORT, () => {
+// Create HTTP server
+const server = http.createServer(app);
+
+// Attach socket.io
+const io = new Server(server, {
+  cors: { origin: "*" },
+});
+
+app.set("io", io);
+
+// Socket connection
+io.on("connection", (socket) => {
+  console.log("🔌 Client connected:", socket.id);
+
+  socket.on("disconnect", () => {
+    console.log("❌ Client disconnected:", socket.id);
+  });
+});
+
+// Start server (ONLY ONCE)
+server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📁 Environment: ${process.env.NODE_ENV}`);
   console.log(`🔗 API: http://localhost:${PORT}/api/v1`);
   console.log(`🏠 Home: http://localhost:${PORT}`);
 });
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err) => {
-  console.log(`❌ Error: ${err.message}`);
-  console.log('Shutting down server due to unhandled promise rejection');
+// Handle unhandled promise rejection
+process.on("unhandledRejection", (err) => {
+  console.error("❌ Unhandled Rejection:", err.message);
   server.close(() => process.exit(1));
 });
 
-// Handle SIGTERM
-process.on('SIGTERM', () => {
-  console.log('👋 SIGTERM received. Shutting down gracefully');
-  server.close(() => {
-    console.log('💥 Process terminated');
-  });
+// Graceful shutdown
+process.on("SIGTERM", () => {
+  console.log("👋 SIGTERM received. Shutting down...");
+  server.close(() => console.log("💥 Process terminated"));
 });
 
 module.exports = server;

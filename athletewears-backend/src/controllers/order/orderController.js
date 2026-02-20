@@ -154,6 +154,15 @@ exports.createOrder = async (req, res, next) => {
     }], { session });
 
     await session.commitTransaction();
+     // 🔔 Emit realtime event to admin
+      const io = req.app.get("io");
+
+      io.emit("newOrder", {
+        _id: order[0]._id,
+        orderNumber: order[0].orderNumber,
+        total: order[0].total,
+        status: order[0].status
+      });
     session.endSession();
 
     // Populate order data
@@ -341,6 +350,12 @@ exports.cancelOrder = async (req, res, next) => {
     }], { session });
 
     await session.commitTransaction();
+      const io = req.app.get("io");
+
+      io.emit("paymentUpdated", {
+        _id: order._id,
+        paymentStatus: order.paymentStatus
+      });
     session.endSession();
 
     res.status(200).json({
